@@ -2,92 +2,109 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vivant Vacations AR Card</title>
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-<!-- MindAR: recognises our own picture (the visiting card) -->
 <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 <style>
-  body { margin: 0; overflow: hidden; font-family: sans-serif; }
-  #links { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 10;
-           display: none; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  #links a, #links button { border: 0; font-size: 15px; background: #fff; color: #13315c; padding: 12px 18px;
-             border-radius: 8px; font-weight: bold; text-decoration: none; }
+body{margin:0;overflow:hidden;font-family:system-ui,sans-serif;color:#fff}
+.ui{position:fixed;z-index:10;left:12px;right:12px}
+#brand{top:14px;text-align:center;font-weight:800;letter-spacing:6px;text-shadow:0 0 12px #2ee6b0}
+#scan{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;pointer-events:none}
+#scan.hidden{display:none}
+#box{width:82vw;max-width:420px;aspect-ratio:5/3;border:2px solid #2ee6b0;border-radius:18px;box-shadow:0 0 25px #2ee6b0,inset 0 0 25px #2ee6b055;position:relative;overflow:hidden}
+#box i{position:absolute;left:0;right:0;height:45%;background:linear-gradient(transparent,#2ee6b0aa);animation:sweep 1.8s linear infinite}
+@keyframes sweep{from{top:-45%}to{top:100%}}
+#sheet{bottom:calc(14px + env(safe-area-inset-bottom));padding:12px;border-radius:24px;background:#0b1f2acc;backdrop-filter:blur(14px);border:1px solid #ffffff30;transform:translateY(130%);transition:.5s cubic-bezier(.2,1.3,.4,1)}
+#sheet.show{transform:none}
+.row{display:flex;gap:8px;margin-top:8px}
+.row>*{flex:1;text-align:center;border:0;border-radius:14px;padding:12px 4px;font:700 14px system-ui;color:#fff;background:#ffffff1c;text-decoration:none}
+.row>.on{background:#fff;color:#0b1f2a}
+#enquire{background:linear-gradient(90deg,#12b76a,#2ee6b0);color:#04231a;flex:2}
 </style>
+<script>
+const TRIPS=[
+ {name:'MALDIVES',tour:'4 nights · Water villa stay',a:'#00c6ff',b:'#0047ab',icon:'🏝️'},
+ {name:'DUBAI',tour:'5 nights · City and desert',a:'#ffb347',b:'#c2185b',icon:'🏜️'},
+ {name:'SWITZERLAND',tour:'7 nights · Alpine rail tour',a:'#8e7bff',b:'#b3123f',icon:'🏔️'}];
+let current=0;
+
+AFRAME.registerComponent('holo',{
+ init(){
+  const T=AFRAME.THREE, g=this.el.object3D;
+  const add=(geo,opt,parent=g)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,...opt}));parent.add(m);return m;};
+  this.canvas=document.createElement('canvas');this.canvas.width=1024;this.canvas.height=600;
+  this.tex=new T.CanvasTexture(this.canvas);this.tex.colorSpace=T.SRGBColorSpace;
+  this.panel=add(new T.PlaneGeometry(1.15,.674),{map:this.tex});
+  // glowing frame hugging the card
+  this.frame=[[0,.31,1.04,.012],[0,-.31,1.04,.012],[-.52,0,.012,.62],[.52,0,.012,.62]].map(([x,y,w,h])=>{const m=add(new T.PlaneGeometry(w,h),{color:0x2ee6b0});m.position.set(x,y,.01);return m;});
+  // ripples
+  this.rings=[0,1,2].map(()=>add(new T.RingGeometry(.56,.575,64),{color:0x2ee6b0}));
+  // wireframe globe
+  this.globe=add(new T.SphereGeometry(.17,16,12),{color:0x6fffd2,wireframe:true});this.globe.position.set(-.55,-.42,.2);
+  // plane flying in orbit
+  this.orbit=new T.Group();g.add(this.orbit);
+  const jet=new T.Group();this.orbit.add(jet);jet.position.x=.75;
+  [[.04,.2,0],[.22,.045,.01],[.09,.028,-.08]].forEach(([w,h,y])=>{add(new T.BoxGeometry(w,h,.03),{color:0xffffff},jet).position.y=y;});
+  for(let i=1;i<14;i++){const a=i*.09,d=add(new T.SphereGeometry(.018*(1-i/15),8,8),{color:0xffd166},this.orbit);d.position.set(.75*Math.cos(a),.75*Math.sin(a),0);}
+  // sparkles
+  const p=[];for(let i=0;i<140;i++)p.push((Math.random()-.5)*1.8,(Math.random()-.5)*1.8,Math.random()*.6);
+  const pg=new T.BufferGeometry();pg.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  this.stars=new T.Points(pg,new T.PointsMaterial({color:0xfff2b0,size:.018,transparent:true}));g.add(this.stars);
+  this.start=performance.now();this.draw();
+  this.el.addEventListener('targetFound',()=>{this.start=performance.now();document.querySelector('#sheet').classList.add('show');});
+  this.el.addEventListener('targetLost',()=>document.querySelector('#sheet').classList.remove('show'));
+ },
+ draw(){
+  const c=this.canvas.getContext('2d'),t=TRIPS[current];
+  c.clearRect(0,0,1024,600);
+  const gr=c.createLinearGradient(0,0,1024,600);gr.addColorStop(0,t.a);gr.addColorStop(1,t.b);
+  c.fillStyle=gr;c.beginPath();c.roundRect(8,8,1008,584,56);c.fill();
+  c.strokeStyle='#ffffffaa';c.lineWidth=6;c.stroke();
+  c.textAlign='center';c.fillStyle='#fff';
+  c.font='150px system-ui';c.fillText(t.icon,512,185);
+  c.font='900 110px system-ui';c.fillText(t.name,512,335,940);
+  c.font='500 48px system-ui';c.fillText(t.tour,512,420,940);
+  c.fillStyle='#00000055';c.beginPath();c.roundRect(212,475,600,70,35);c.fill();
+  c.fillStyle='#ffe08a';c.font='600 34px system-ui';c.fillText('Sample package · ask for details',512,522);
+  this.tex.needsUpdate=true;this.start=performance.now();
+ },
+ tick(now){
+  const s=now/1000,k=Math.min((performance.now()-this.start)/700,1);
+  const pop=1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2); // bouncy entrance
+  this.panel.scale.setScalar(Math.max(pop,.01));
+  this.panel.position.set(0,.72+Math.sin(s*2)*.025,.15*pop);
+  this.panel.rotation.y=(1-k)*Math.PI*2+Math.sin(s)*.12;
+  this.frame.forEach((m,i)=>m.material.opacity=.55+.45*Math.sin(s*4+i));
+  this.rings.forEach((r,i)=>{const f=(s*.5+i/3)%1;r.scale.setScalar(.8+f);r.material.opacity=(1-f)*.6;});
+  this.globe.rotation.y=s;this.orbit.rotation.z=-s*1.3;
+  this.orbit.position.z=.25;this.stars.rotation.z=s*.15;
+  this.stars.material.opacity=.6+.4*Math.sin(s*5);
+ }
+});
+
+function pick(i){
+ current=i;
+ document.querySelectorAll('#tabs button').forEach((b,n)=>b.classList.toggle('on',n===i));
+ document.querySelectorAll('[holo]').forEach(e=>e.components.holo.draw());
+ document.querySelector('#enquire').href='https://wa.me/919820666401?text='+encodeURIComponent('Hi, I am interested in the '+TRIPS[i].name+' package.');
+ navigator.vibrate&&navigator.vibrate(30);
+}
+</script>
 </head>
 <body>
-
-<div id="links">
-  <button id="next">Next destination</button>
-  <a id="enquire" target="_blank">Enquire on WhatsApp</a>
-  <a href="https://www.instagram.com/vivantvacations" target="_blank">Instagram</a>
+<div class="ui" id="brand">VIVANT VACATIONS</div>
+<div class="ui hidden" id="scan"><div id="box"><i></i></div><b>Fit the visiting card inside the frame</b></div>
+<div class="ui" id="sheet">
+ <div class="row" id="tabs"><button class="on" onclick="pick(0)">Maldives</button><button onclick="pick(1)">Dubai</button><button onclick="pick(2)">Swiss</button></div>
+ <div class="row"><a id="enquire" target="_blank">Enquire on WhatsApp</a><a href="https://www.instagram.com/vivantvacations" target="_blank">Instagram</a></div>
 </div>
 
-<a-scene mindar-image="imageTargetSrc: ./targets.mind;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-
-  <!-- Image 1 = card front, image 2 = card back. Both show the same extras. -->
-  <a-entity class="card" mindar-image-target="targetIndex: 0">
-    <a-plane class="bg" position="0 0.58 0.05" width="1.05" height="0.42" color="#0e7c86"></a-plane>
-    <a-text class="place" position="0 0.69 0.06" align="center" width="2.4"></a-text>
-    <a-text class="tour" position="0 0.56 0.06" align="center" width="1.3"></a-text>
-    <a-text value="Sample package - ask us for details" position="0 0.43 0.06" align="center" width="0.9" color="#ffd166"></a-text>
-    <!-- a little plane circling above the card -->
-    <a-entity position="0 0 0.25" animation="property: rotation; to: 0 0 -360; loop: true; dur: 6000; easing: linear">
-      <a-entity position="0.68 0 0">
-        <a-box width="0.04" height="0.18" depth="0.03" color="#ffffff"></a-box>
-        <a-box width="0.18" height="0.04" depth="0.01" color="#2f8f6f"></a-box>
-        <a-box position="0 -0.08 0" width="0.08" height="0.025" depth="0.01" color="#2f8f6f"></a-box>
-      </a-entity>
-    </a-entity>
-  </a-entity>
-  <a-entity class="card" mindar-image-target="targetIndex: 1">
-    <a-plane class="bg" position="0 0.58 0.05" width="1.05" height="0.42" color="#0e7c86"></a-plane>
-    <a-text class="place" position="0 0.69 0.06" align="center" width="2.4"></a-text>
-    <a-text class="tour" position="0 0.56 0.06" align="center" width="1.3"></a-text>
-    <a-text value="Sample package - ask us for details" position="0 0.43 0.06" align="center" width="0.9" color="#ffd166"></a-text>
-    <!-- a little plane circling above the card -->
-    <a-entity position="0 0 0.25" animation="property: rotation; to: 0 0 -360; loop: true; dur: 6000; easing: linear">
-      <a-entity position="0.68 0 0">
-        <a-box width="0.04" height="0.18" depth="0.03" color="#ffffff"></a-box>
-        <a-box width="0.18" height="0.04" depth="0.01" color="#2f8f6f"></a-box>
-        <a-box position="0 -0.08 0" width="0.08" height="0.025" depth="0.01" color="#2f8f6f"></a-box>
-      </a-entity>
-    </a-entity>
-  </a-entity>
+<a-scene mindar-image="imageTargetSrc: ./targets.mind; uiScanning: #scan; filterMinCF: 0.0001; filterBeta: 0.001" vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+ <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+ <a-entity holo mindar-image-target="targetIndex: 0"></a-entity>
+ <a-entity holo mindar-image-target="targetIndex: 1"></a-entity>
 </a-scene>
-
-<script>
-  // Extras that are not printed on the card. Replace with real packages.
-  const trips = [
-    { place: 'Maldives',    tour: '4 nights | Water villa stay',  color: '#0e7c86' },
-    { place: 'Dubai',       tour: '5 nights | City and desert',   color: '#a65d1e' },
-    { place: 'Switzerland', tour: '7 nights | Alpine rail tour',  color: '#8b2635' }
-  ];
-  let current = 0;
-  const links = document.querySelector('#links');
-
-  function setAll(selector, name, value) {
-    document.querySelectorAll(selector).forEach(el => el.setAttribute(name, value));
-  }
-  function showTrip() {
-    const t = trips[current];
-    setAll('.place', 'value', t.place);
-    setAll('.tour', 'value', t.tour);
-    setAll('.bg', 'color', t.color);
-    document.querySelector('#enquire').href =
-      'https://wa.me/919820666401?text=' + encodeURIComponent('Hi, I am interested in the ' + t.place + ' package.');
-  }
-
-  document.querySelector('a-scene').addEventListener('loaded', showTrip);
-  document.querySelector('#next').addEventListener('click', () => {
-    current = (current + 1) % trips.length;
-    showTrip();
-  });
-  document.querySelectorAll('.card').forEach(card => {
-    card.addEventListener('targetFound', () => { showTrip(); links.style.display = 'flex'; });
-    card.addEventListener('targetLost', () => links.style.display = 'none');
-  });
-</script>
+<script>document.querySelector('a-scene').addEventListener('loaded',()=>pick(0));</script>
 </body>
 </html>
