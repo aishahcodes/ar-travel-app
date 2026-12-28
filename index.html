@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AR Solar System</title>
+<!-- A-Frame: builds 3D scenes using HTML tags -->
+<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+<!-- AR.js: finds the marker in the camera feed -->
+<script src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/aframe/build/aframe-ar.js"></script>
+<style>
+  body { margin: 0; overflow: hidden; font-family: sans-serif; }
+  #bar { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 10;
+         background: #101a3a; color: #fff; padding: 12px; border-radius: 10px;
+         display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  button { background: #ffc93c; color: #101a3a; border: 0; border-radius: 6px;
+           padding: 10px 14px; font-size: 15px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <span id="status">Point the camera at the Hiro marker</span>
+  <button id="toggle">Pause</button>
+</div>
+
+<a-scene embedded vr-mode-ui="enabled: false" arjs="sourceType: webcam; debugUIEnabled: false;">
+
+  <!-- Everything inside this tag appears on top of the marker -->
+  <a-marker preset="hiro" id="marker">
+
+    <!-- Sun -->
+    <a-sphere position="0 0.5 0" radius="0.35" color="#ffb000"></a-sphere>
+    <a-text value="Sun" position="0 1.1 0" align="center" scale="0.8 0.8 0.8"></a-text>
+
+    <!-- Earth orbit: rotating the parent moves the planet around the Sun -->
+    <a-entity position="0 0.5 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 8000; easing: linear">
+      <a-sphere position="0.9 0 0" radius="0.15" color="#2e86de"></a-sphere>
+      <a-text value="Earth" position="0.9 0.3 0" align="center" scale="0.6 0.6 0.6"></a-text>
+    </a-entity>
+
+    <!-- Mars orbit: longer duration means slower -->
+    <a-entity position="0 0.5 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 15000; easing: linear">
+      <a-sphere position="-1.4 0 0" radius="0.12" color="#d35438"></a-sphere>
+      <a-text value="Mars" position="-1.4 0.3 0" align="center" scale="0.6 0.6 0.6"></a-text>
+    </a-entity>
+  </a-marker>
+
+  <a-entity camera></a-entity>
+</a-scene>
+
+<script>
+  const marker = document.querySelector('#marker');
+  const statusText = document.querySelector('#status');
+  const button = document.querySelector('#toggle');
+  let paused = false;
+
+  // Events fired by AR.js when the marker is seen or lost
+  marker.addEventListener('markerFound', () => statusText.textContent = 'Marker found');
+  marker.addEventListener('markerLost', () => statusText.textContent = 'Point the camera at the Hiro marker');
+
+  button.addEventListener('click', () => {
+    paused = !paused;
+    document.querySelectorAll('[animation]').forEach(el => paused ? el.pause() : el.play());
+    button.textContent = paused ? 'Play' : 'Pause';
+  });
+</script>
+</body>
+</html>
