@@ -3,66 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AR Solar System</title>
-<!-- A-Frame: builds 3D scenes using HTML tags -->
-<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
-<!-- AR.js: finds the marker in the camera feed -->
-<script src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/aframe/build/aframe-ar.js"></script>
+<title>Vivant Vacations AR Card</title>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<!-- MindAR: recognises our own picture (the visiting card) -->
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 <style>
   body { margin: 0; overflow: hidden; font-family: sans-serif; }
-  #bar { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 10;
-         background: #101a3a; color: #fff; padding: 12px; border-radius: 10px;
-         display: flex; gap: 12px; align-items: center; justify-content: space-between; }
-  button { background: #ffc93c; color: #101a3a; border: 0; border-radius: 6px;
-           padding: 10px 14px; font-size: 15px; font-weight: bold; }
+  #links { position: fixed; left: 0; right: 0; bottom: 20px; z-index: 10;
+           display: none; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  #links a, #links button { border: 0; font-size: 15px; background: #fff; color: #13315c; padding: 12px 18px;
+             border-radius: 8px; font-weight: bold; text-decoration: none; }
 </style>
 </head>
 <body>
 
-<div id="bar">
-  <span id="status">Point the camera at the Hiro marker</span>
-  <button id="toggle">Pause</button>
+<div id="links">
+  <button id="next">Next destination</button>
+  <a id="enquire" target="_blank">Enquire on WhatsApp</a>
+  <a href="https://www.instagram.com/vivantvacations" target="_blank">Instagram</a>
 </div>
 
-<a-scene embedded vr-mode-ui="enabled: false" arjs="sourceType: webcam; debugUIEnabled: false;">
+<a-scene mindar-image="imageTargetSrc: ./targets.mind;" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-  <!-- Everything inside this tag appears on top of the marker -->
-  <a-marker preset="hiro" id="marker">
-
-    <!-- Sun -->
-    <a-sphere position="0 0.5 0" radius="0.35" color="#ffb000"></a-sphere>
-    <a-text value="Sun" position="0 1.1 0" align="center" scale="0.8 0.8 0.8"></a-text>
-
-    <!-- Earth orbit: rotating the parent moves the planet around the Sun -->
-    <a-entity position="0 0.5 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 8000; easing: linear">
-      <a-sphere position="0.9 0 0" radius="0.15" color="#2e86de"></a-sphere>
-      <a-text value="Earth" position="0.9 0.3 0" align="center" scale="0.6 0.6 0.6"></a-text>
+  <!-- Image 1 = card front, image 2 = card back. Both show the same extras. -->
+  <a-entity class="card" mindar-image-target="targetIndex: 0">
+    <a-plane class="bg" position="0 0.58 0.05" width="1.05" height="0.42" color="#0e7c86"></a-plane>
+    <a-text class="place" position="0 0.69 0.06" align="center" width="2.4"></a-text>
+    <a-text class="tour" position="0 0.56 0.06" align="center" width="1.3"></a-text>
+    <a-text value="Sample package - ask us for details" position="0 0.43 0.06" align="center" width="0.9" color="#ffd166"></a-text>
+    <!-- a little plane circling above the card -->
+    <a-entity position="0 0 0.25" animation="property: rotation; to: 0 0 -360; loop: true; dur: 6000; easing: linear">
+      <a-entity position="0.68 0 0">
+        <a-box width="0.04" height="0.18" depth="0.03" color="#ffffff"></a-box>
+        <a-box width="0.18" height="0.04" depth="0.01" color="#2f8f6f"></a-box>
+        <a-box position="0 -0.08 0" width="0.08" height="0.025" depth="0.01" color="#2f8f6f"></a-box>
+      </a-entity>
     </a-entity>
-
-    <!-- Mars orbit: longer duration means slower -->
-    <a-entity position="0 0.5 0" animation="property: rotation; to: 0 360 0; loop: true; dur: 15000; easing: linear">
-      <a-sphere position="-1.4 0 0" radius="0.12" color="#d35438"></a-sphere>
-      <a-text value="Mars" position="-1.4 0.3 0" align="center" scale="0.6 0.6 0.6"></a-text>
+  </a-entity>
+  <a-entity class="card" mindar-image-target="targetIndex: 1">
+    <a-plane class="bg" position="0 0.58 0.05" width="1.05" height="0.42" color="#0e7c86"></a-plane>
+    <a-text class="place" position="0 0.69 0.06" align="center" width="2.4"></a-text>
+    <a-text class="tour" position="0 0.56 0.06" align="center" width="1.3"></a-text>
+    <a-text value="Sample package - ask us for details" position="0 0.43 0.06" align="center" width="0.9" color="#ffd166"></a-text>
+    <!-- a little plane circling above the card -->
+    <a-entity position="0 0 0.25" animation="property: rotation; to: 0 0 -360; loop: true; dur: 6000; easing: linear">
+      <a-entity position="0.68 0 0">
+        <a-box width="0.04" height="0.18" depth="0.03" color="#ffffff"></a-box>
+        <a-box width="0.18" height="0.04" depth="0.01" color="#2f8f6f"></a-box>
+        <a-box position="0 -0.08 0" width="0.08" height="0.025" depth="0.01" color="#2f8f6f"></a-box>
+      </a-entity>
     </a-entity>
-  </a-marker>
-
-  <a-entity camera></a-entity>
+  </a-entity>
 </a-scene>
 
 <script>
-  const marker = document.querySelector('#marker');
-  const statusText = document.querySelector('#status');
-  const button = document.querySelector('#toggle');
-  let paused = false;
+  // Extras that are not printed on the card. Replace with real packages.
+  const trips = [
+    { place: 'Maldives',    tour: '4 nights | Water villa stay',  color: '#0e7c86' },
+    { place: 'Dubai',       tour: '5 nights | City and desert',   color: '#a65d1e' },
+    { place: 'Switzerland', tour: '7 nights | Alpine rail tour',  color: '#8b2635' }
+  ];
+  let current = 0;
+  const links = document.querySelector('#links');
 
-  // Events fired by AR.js when the marker is seen or lost
-  marker.addEventListener('markerFound', () => statusText.textContent = 'Marker found');
-  marker.addEventListener('markerLost', () => statusText.textContent = 'Point the camera at the Hiro marker');
+  function setAll(selector, name, value) {
+    document.querySelectorAll(selector).forEach(el => el.setAttribute(name, value));
+  }
+  function showTrip() {
+    const t = trips[current];
+    setAll('.place', 'value', t.place);
+    setAll('.tour', 'value', t.tour);
+    setAll('.bg', 'color', t.color);
+    document.querySelector('#enquire').href =
+      'https://wa.me/919820666401?text=' + encodeURIComponent('Hi, I am interested in the ' + t.place + ' package.');
+  }
 
-  button.addEventListener('click', () => {
-    paused = !paused;
-    document.querySelectorAll('[animation]').forEach(el => paused ? el.pause() : el.play());
-    button.textContent = paused ? 'Play' : 'Pause';
+  document.querySelector('a-scene').addEventListener('loaded', showTrip);
+  document.querySelector('#next').addEventListener('click', () => {
+    current = (current + 1) % trips.length;
+    showTrip();
+  });
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('targetFound', () => { showTrip(); links.style.display = 'flex'; });
+    card.addEventListener('targetLost', () => links.style.display = 'none');
   });
 </script>
 </body>
